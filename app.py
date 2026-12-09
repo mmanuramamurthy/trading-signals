@@ -366,8 +366,8 @@ def rsi_chart(df: pd.DataFrame) -> go.Figure:
     fig.add_hline(y=30, line_dash="dash", line_color="#22c55e", line_width=0.8)
     fig.add_hline(y=50, line_dash="dot",  line_color="#374151", line_width=0.8)
     fig.update_layout(**_AO_LAYOUT, height=200, showlegend=False,
-                      title=dict(text="RSI (14)", font=dict(color="#94a3b8", size=12)),
-                      yaxis=dict(range=[0, 100], gridcolor="#1a2540"))
+                      title=dict(text="RSI (14)", font=dict(color="#94a3b8", size=12)))
+    fig.update_yaxes(range=[0, 100], gridcolor="#1a2540")
     return fig
 
 
@@ -570,20 +570,35 @@ tab_chart, tab_tech, tab_signals, tab_fno = st.tabs(
 with tab_chart:
     st.plotly_chart(candle_chart(df, f"{sel_stock} — {sel_interval}"), use_container_width=True)
 
+    # Tooltips explaining what each indicator IS
+    _INDICATOR_TIPS = {
+        "RSI":        "Relative Strength Index (0–100). Below 30 = oversold (cheap), above 70 = overbought (expensive).",
+        "MACD":       "Moving Average Convergence Divergence. Measures momentum by comparing two moving averages. Crossovers signal trend changes.",
+        "Bollinger":  "Bollinger Bands. Upper/lower bands are 2 standard deviations from the 20-day average. Price near edges = potential reversal.",
+        "EMA":        "Exponential Moving Averages (9, 21, 50-day). When price is above all three, the stock is in a healthy uptrend.",
+        "Supertrend": "Supertrend indicator. Green = uptrend (hold/buy), Red = downtrend (sell/avoid). Very reliable for trend-following.",
+    }
+
     if tech:
         st.markdown('<div style="font-size:0.7rem;color:#64748b;text-transform:uppercase;letter-spacing:0.08em;font-weight:600;margin:12px 0 8px;">Technical Indicators</div>', unsafe_allow_html=True)
         cols = st.columns(len(tech))
         for i, s in enumerate(tech):
             with cols[i]:
+                tip = _INDICATOR_TIPS.get(s.name, "")
+                val_display = f"{s.value:.1f}" if s.name == "RSI" else (
+                    "Green ✓" if s.name == "Supertrend" and s.value == 1 else (
+                    "Red ✗" if s.name == "Supertrend" else f"{s.value:.2f}"))
                 st.markdown(f"""
                 <div class="sig-card" style="border-left:3px solid {signal_color(s.signal)};">
-                  <div class="sig-card-label">{s.name}</div>
-                  <div class="sig-card-value" style="color:{signal_color(s.signal)};">
+                  <div class="sig-card-label">{s.name} · <span style="color:{signal_color(s.signal)}">{val_display}</span></div>
+                  <div class="sig-card-value" style="color:{signal_color(s.signal)};margin:4px 0;">
                     {signal_icon(s.signal)}&nbsp;{s.signal}
                   </div>
-                  <div class="sig-card-desc">{s.description[:48]}</div>
+                  <div class="sig-card-desc">{s.description}</div>
                 </div>
                 """, unsafe_allow_html=True)
+                if tip:
+                    st.caption(f"ℹ️ {tip}")
 
     if patterns:
         st.markdown('<div style="font-size:0.7rem;color:#64748b;text-transform:uppercase;letter-spacing:0.08em;font-weight:600;margin:16px 0 8px;">Chart Patterns</div>', unsafe_allow_html=True)
@@ -604,20 +619,29 @@ with tab_chart:
             </div>
             """, unsafe_allow_html=True)
 
+    _VOLUME_TIPS = {
+        "Volume Spike": "Compares today's volume to the 20-day average. High volume on an up day = strong buying. High volume on a down day = heavy selling.",
+        "VWAP":         "Volume Weighted Average Price — the average price weighted by volume. Traders use it as a fair-value benchmark intraday.",
+        "OBV":          "On-Balance Volume. Adds volume on up-days, subtracts on down-days. Rising OBV = buyers in control. Falling = sellers.",
+    }
+
     if volume:
         st.markdown('<div style="font-size:0.7rem;color:#64748b;text-transform:uppercase;letter-spacing:0.08em;font-weight:600;margin:16px 0 8px;">Volume Analysis</div>', unsafe_allow_html=True)
         v_cols = st.columns(len(volume))
         for i, vs in enumerate(volume):
             with v_cols[i]:
+                tip = _VOLUME_TIPS.get(vs.name, "")
                 st.markdown(f"""
                 <div class="sig-card" style="border-left:3px solid {signal_color(vs.signal)};">
                   <div class="sig-card-label">{vs.name}</div>
-                  <div class="sig-card-value" style="color:{signal_color(vs.signal)};">
+                  <div class="sig-card-value" style="color:{signal_color(vs.signal)};margin:4px 0;">
                     {signal_icon(vs.signal)}&nbsp;{vs.signal}
                   </div>
-                  <div class="sig-card-desc">{vs.description[:52]}</div>
+                  <div class="sig-card-desc">{vs.description}</div>
                 </div>
                 """, unsafe_allow_html=True)
+                if tip:
+                    st.caption(f"ℹ️ {tip}")
 
 # ── Tab 2: Indicators ─────────────────────────────────────────────────────────
 with tab_tech:

@@ -80,24 +80,42 @@ def compute_rsi(df: pd.DataFrame, period: int = 14) -> Signal:
     rsi = _rsi(df["close"], period)
     val = float(rsi.iloc[-1])
 
-    if val < 30:   return Signal("RSI", val, "BUY",     f"Oversold (RSI={val:.1f})")
-    if val > 70:   return Signal("RSI", val, "SELL",    f"Overbought (RSI={val:.1f})")
-    if val < 45:   return Signal("RSI", val, "BUY",     f"Leaning oversold (RSI={val:.1f})")
-    if val > 55:   return Signal("RSI", val, "SELL",    f"Leaning overbought (RSI={val:.1f})")
-    return          Signal("RSI", val, "NEUTRAL", f"Mid-zone (RSI={val:.1f})")
+    if val < 30:
+        return Signal("RSI", val, "BUY",
+            f"RSI is {val:.0f} — stock is oversold (beaten down). Buyers often step in here. Good potential entry.")
+    if val > 70:
+        return Signal("RSI", val, "SELL",
+            f"RSI is {val:.0f} — stock is overbought (overheated). Sellers may push it lower soon. Consider waiting for a dip.")
+    if val < 45:
+        return Signal("RSI", val, "BUY",
+            f"RSI is {val:.0f} — leaning towards oversold. Selling pressure is fading. Cautiously bullish.")
+    if val > 55:
+        return Signal("RSI", val, "SELL",
+            f"RSI is {val:.0f} — leaning towards overbought. Buying pressure may be tiring. Watch for reversal.")
+    return Signal("RSI", val, "NEUTRAL",
+        f"RSI is {val:.0f} — in the neutral zone (30–70). No clear edge either way. Wait for a stronger reading.")
 
 
 def compute_macd(df: pd.DataFrame) -> Signal:
     macd, sig_line, hist = _macd(df["close"])
-    curr_h = hist.iloc[-1]
-    prev_h = hist.iloc[-2]
+    curr_h = float(hist.iloc[-1])
+    prev_h = float(hist.iloc[-2])
     val    = float(macd.iloc[-1])
 
-    if curr_h > 0 and prev_h <= 0:  return Signal("MACD", val, "BUY",     f"Bullish crossover (MACD={val:.2f})")
-    if curr_h < 0 and prev_h >= 0:  return Signal("MACD", val, "SELL",    f"Bearish crossover (MACD={val:.2f})")
-    if curr_h > 0:                   return Signal("MACD", val, "BUY",     f"MACD above signal ({val:.2f})")
-    if curr_h < 0:                   return Signal("MACD", val, "SELL",    f"MACD below signal ({val:.2f})")
-    return                            Signal("MACD", val, "NEUTRAL", f"At zero ({val:.2f})")
+    if curr_h > 0 and prev_h <= 0:
+        return Signal("MACD", val, "BUY",
+            f"MACD just crossed above its signal line — fresh bullish crossover. Momentum is turning up. Strong buy signal.")
+    if curr_h < 0 and prev_h >= 0:
+        return Signal("MACD", val, "SELL",
+            f"MACD just crossed below its signal line — fresh bearish crossover. Momentum is turning down. Consider exiting longs.")
+    if curr_h > 0:
+        return Signal("MACD", val, "BUY",
+            f"MACD is above its signal line — upward momentum is in play. Trend is bullish.")
+    if curr_h < 0:
+        return Signal("MACD", val, "SELL",
+            f"MACD is below its signal line — downward momentum is in play. Trend is bearish.")
+    return Signal("MACD", val, "NEUTRAL",
+        f"MACD is flat near zero — no clear momentum. Market is indecisive. Wait for a crossover.")
 
 
 def compute_bollinger(df: pd.DataFrame) -> Signal:
@@ -108,15 +126,24 @@ def compute_bollinger(df: pd.DataFrame) -> Signal:
     band  = u - l
 
     if band == 0:
-        return Signal("Bollinger", 0.5, "NEUTRAL", "No bandwidth")
+        return Signal("Bollinger", 0.5, "NEUTRAL", "Bands are flat — very low volatility. Wait for a breakout.")
 
     pos = (close - l) / band
 
-    if close <= l * 1.005:  return Signal("Bollinger", pos, "BUY",     f"At lower band (pos={pos:.1%})")
-    if close >= u * 0.995:  return Signal("Bollinger", pos, "SELL",    f"At upper band (pos={pos:.1%})")
-    if pos < 0.35:           return Signal("Bollinger", pos, "BUY",     f"Near lower band (pos={pos:.1%})")
-    if pos > 0.65:           return Signal("Bollinger", pos, "SELL",    f"Near upper band (pos={pos:.1%})")
-    return                    Signal("Bollinger", pos, "NEUTRAL", f"Mid-band (pos={pos:.1%})")
+    if close <= l * 1.005:
+        return Signal("Bollinger", pos, "BUY",
+            f"Price is touching the lower band (₹{l:.1f}) — historically a support zone. Bounce likely. Good risk/reward to buy.")
+    if close >= u * 0.995:
+        return Signal("Bollinger", pos, "SELL",
+            f"Price is touching the upper band (₹{u:.1f}) — historically a resistance zone. May pull back from here.")
+    if pos < 0.35:
+        return Signal("Bollinger", pos, "BUY",
+            f"Price is in the lower half of the band — closer to support (₹{l:.1f}) than resistance. Bullish lean.")
+    if pos > 0.65:
+        return Signal("Bollinger", pos, "SELL",
+            f"Price is in the upper half of the band — closer to resistance (₹{u:.1f}) than support. Bearish lean.")
+    return Signal("Bollinger", pos, "NEUTRAL",
+        f"Price is mid-band between ₹{l:.1f} and ₹{u:.1f} — no strong edge. Wait for price to approach a band.")
 
 
 def compute_ema(df: pd.DataFrame) -> Signal:
@@ -126,24 +153,40 @@ def compute_ema(df: pd.DataFrame) -> Signal:
     close = float(df["close"].iloc[-1])
     ratio = close / e21
 
-    if close > e9 > e21 > e50:    return Signal("EMA", ratio, "BUY",     "Full bullish stack (9>21>50)")
-    if close < e9 < e21 < e50:    return Signal("EMA", ratio, "SELL",    "Full bearish stack (9<21<50)")
-    if close > e9 and close > e21: return Signal("EMA", ratio, "BUY",     "Price above EMA9 & EMA21")
-    if close < e9 and close < e21: return Signal("EMA", ratio, "SELL",    "Price below EMA9 & EMA21")
-    return                          Signal("EMA", ratio, "NEUTRAL", "Mixed EMA alignment")
+    if close > e9 > e21 > e50:
+        return Signal("EMA", ratio, "BUY",
+            f"Price is above all 3 moving averages (9, 21, 50-day) — textbook uptrend. Buy dips to EMA9 (₹{e9:.1f}).")
+    if close < e9 < e21 < e50:
+        return Signal("EMA", ratio, "SELL",
+            f"Price is below all 3 moving averages (9, 21, 50-day) — textbook downtrend. Sell rallies to EMA9 (₹{e9:.1f}).")
+    if close > e9 and close > e21:
+        return Signal("EMA", ratio, "BUY",
+            f"Price is above short-term averages (EMA9 ₹{e9:.1f}, EMA21 ₹{e21:.1f}) — short-term trend is up.")
+    if close < e9 and close < e21:
+        return Signal("EMA", ratio, "SELL",
+            f"Price is below short-term averages (EMA9 ₹{e9:.1f}, EMA21 ₹{e21:.1f}) — short-term trend is down.")
+    return Signal("EMA", ratio, "NEUTRAL",
+        f"Moving averages are mixed — no clear trend direction. EMA9: ₹{e9:.1f}, EMA21: ₹{e21:.1f}, EMA50: ₹{e50:.1f}.")
 
 
 def compute_supertrend(df: pd.DataFrame) -> Signal:
     if len(df) < 15:
-        return Signal("Supertrend", 0, "NEUTRAL", "Insufficient data")
+        return Signal("Supertrend", 0, "NEUTRAL", "Not enough data to calculate yet.")
     direction = _supertrend(df)
     curr = int(direction.iloc[-1])
     prev = int(direction.iloc[-2])
 
-    if curr == 1 and prev == -1:  return Signal("Supertrend", curr, "BUY",     "Just turned bullish (fresh)")
-    if curr == -1 and prev == 1:  return Signal("Supertrend", curr, "SELL",    "Just turned bearish (fresh)")
-    if curr == 1:                  return Signal("Supertrend", curr, "BUY",     "Bullish trend")
-    return                          Signal("Supertrend", curr, "SELL",    "Bearish trend")
+    if curr == 1 and prev == -1:
+        return Signal("Supertrend", curr, "BUY",
+            "Supertrend just flipped GREEN — trend changed from bearish to bullish. This is a fresh buy signal. High confidence.")
+    if curr == -1 and prev == 1:
+        return Signal("Supertrend", curr, "SELL",
+            "Supertrend just flipped RED — trend changed from bullish to bearish. This is a fresh sell signal. High confidence.")
+    if curr == 1:
+        return Signal("Supertrend", curr, "BUY",
+            "Supertrend is GREEN — the stock is in an uptrend. Hold longs. Add on dips as long as it stays green.")
+    return Signal("Supertrend", curr, "SELL",
+        "Supertrend is RED — the stock is in a downtrend. Avoid buying. Wait for it to flip green before entering.")
 
 
 def compute_all_technical_signals(df: pd.DataFrame) -> list[Signal]:
