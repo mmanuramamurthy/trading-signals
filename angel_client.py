@@ -7,12 +7,23 @@ load_dotenv()
 logger = logging.getLogger(__name__)
 
 
+def _secret(key: str) -> str | None:
+    """Read from Streamlit secrets (cloud) with fallback to .env (local)."""
+    try:
+        import streamlit as st
+        if key in st.secrets:
+            return st.secrets[key]
+    except Exception:
+        pass
+    return os.getenv(key)
+
+
 class AngelOneClient:
     def __init__(self):
-        self.api_key = os.getenv("ANGEL_API_KEY")
-        self.client_id = os.getenv("ANGEL_CLIENT_ID")
-        self.password = os.getenv("ANGEL_PASSWORD")
-        self.totp_secret = os.getenv("ANGEL_TOTP_SECRET")
+        self.api_key     = _secret("ANGEL_API_KEY")
+        self.client_id   = _secret("ANGEL_CLIENT_ID")
+        self.password    = _secret("ANGEL_PASSWORD")
+        self.totp_secret = _secret("ANGEL_TOTP_SECRET")
         self.smart_api = None
 
     def connect(self) -> bool:

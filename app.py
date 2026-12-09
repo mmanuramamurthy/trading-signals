@@ -291,7 +291,16 @@ INTERVALS = {
     "Weekly": {"api": "ONE_WEEK",       "days": 730},
 }
 
-DEMO_MODE = os.getenv("DEMO_MODE", "false").lower() == "true"
+def _secret(key: str, default: str = "") -> str:
+    try:
+        import streamlit as st
+        if key in st.secrets:
+            return str(st.secrets[key])
+    except Exception:
+        pass
+    return os.getenv(key, default)
+
+DEMO_MODE = _secret("DEMO_MODE", "false").lower() == "true"
 
 # ── data fetching ─────────────────────────────────────────────────────────────
 @st.cache_resource
