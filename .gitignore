@@ -1,0 +1,13 @@
+# Credentials — never commit
+.env
+
+# Cache & runtime files
+.instruments_cache.json
+.angel_session.json
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+
+# macOS
+.DS_Store
